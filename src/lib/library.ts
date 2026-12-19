@@ -34,6 +34,10 @@ export const library = {
   clearRecent() {
     commit({ ...load(), recent: [] });
   },
+  removeRecent(id: string) {
+    const s = load();
+    commit({ ...s, recent: s.recent.filter((p) => p.id !== id) });
+  },
   clearAll() { commit({ saved: [], recent: [] }); },
 };
 

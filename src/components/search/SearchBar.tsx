@@ -116,21 +116,25 @@ export const SearchBar = forwardRef<HTMLInputElement, { home?: boolean; onChoose
               {g.items.map((p) => {
                 const idx = flat.indexOf(p);
                 return (
-                   <Button variant="ghost"
-                    key={g.label + p.id}
-                    role="option"
-                    aria-selected={idx === cursor}
-                    onMouseEnter={() => setCursor(idx)}
-                    onClick={() => choose(p)}
-                     className={`flex h-auto w-full items-start justify-start gap-3 rounded-none px-4 py-2 text-left ${idx === cursor ? "bg-secondary" : ""}`}
-                  >
-                    <g.icon strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm"><Highlight text={p.name} q={q} /></span>
-                      <span className="block truncate text-xs text-muted-foreground">{p.kind}{p.subtitle ? ` · ${p.subtitle}` : ""}</span>
-                    </span>
-                    {origin && <span className="tnum shrink-0 text-xs text-muted-foreground">{fmtDistance(haversine(origin, [p.lon, p.lat]), settings.units)}</span>}
-                   </Button>
+                  <div key={g.label + p.id} className="flex items-center">
+                    <Button variant="ghost"
+                      role="option"
+                      aria-selected={idx === cursor}
+                      onMouseEnter={() => setCursor(idx)}
+                      onClick={() => choose(p)}
+                      className={`flex h-auto min-w-0 flex-1 items-start justify-start gap-3 rounded-none px-4 py-2 text-left ${idx === cursor ? "bg-secondary" : ""}`}
+                    >
+                      <g.icon strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm"><Highlight text={p.name} q={q} /></span>
+                        <span className="block truncate text-xs text-muted-foreground">{p.kind}{p.subtitle ? ` · ${p.subtitle}` : ""}</span>
+                      </span>
+                      {origin && <span className="tnum shrink-0 text-xs text-muted-foreground">{fmtDistance(haversine(origin, [p.lon, p.lat]), settings.units)}</span>}
+                    </Button>
+                    {g.label === "Recent" && (
+                      <Button variant="ghost" size="icon" onClick={() => library.removeRecent(p.id)} aria-label={`Remove ${p.name} from recent searches`} title="Remove from recent searches" className="mr-2 h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"><X strokeWidth={1.5} className="h-3.5 w-3.5" /></Button>
+                    )}
+                  </div>
                 );
               })}
             </div>
