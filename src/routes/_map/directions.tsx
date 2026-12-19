@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { Car, Footprints, Bike, ArrowUp, ArrowDown, Plus, X, Crosshair, Play, MapPin } from "lucide-react";
+import { Car, Footprints, Bike, ArrowUp, ArrowDown, ArrowUpDown, Plus, X, Crosshair, Play, MapPin } from "lucide-react";
 import { useMapState } from "@/components/map/MapContext";
 import { Guidance } from "@/components/nav/Guidance";
 import { useSettings, type TravelMode } from "@/lib/settings";
@@ -172,9 +172,12 @@ function Directions() {
 
   return (
     <div className="pb-8">
-      <header className="flex items-center justify-between px-5 pt-5">
+      <header className="flex items-center justify-between gap-2 px-5 pt-5">
         <h1 className="font-display text-2xl">Directions</h1>
-        <Button variant="ghost" onClick={() => navigate({ to: "/" })} aria-label="Close directions" className="text-muted-foreground hover:text-foreground"><X strokeWidth={1.5} /></Button>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" disabled={stops.length < 2} onClick={() => setStops((s) => [...s].reverse())} aria-label="Reverse route" title="Reverse route" className="gap-1.5 text-muted-foreground hover:text-foreground"><ArrowUpDown strokeWidth={1.5} className="h-4 w-4" /> Reverse</Button>
+          <Button variant="ghost" onClick={() => navigate({ to: "/" })} aria-label="Close directions" className="text-muted-foreground hover:text-foreground"><X strokeWidth={1.5} /></Button>
+        </div>
       </header>
       <div className="mt-3 flex gap-1 px-5" role="radiogroup" aria-label="Travel mode">
         {modes.map(({ id, label, Icon }) => (
