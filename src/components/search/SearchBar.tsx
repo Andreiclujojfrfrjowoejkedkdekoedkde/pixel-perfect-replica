@@ -107,7 +107,12 @@ export const SearchBar = forwardRef<HTMLInputElement, { home?: boolean; onChoose
           {error && <p className="px-4 py-2 text-sm text-muted-foreground">{error}</p>}
           {groups.map((g) => (
             <div key={g.label}>
-              <div className="smallcaps px-4 pb-1 pt-2 text-[11px] text-muted-foreground">{g.label}</div>
+              <div className="flex items-center justify-between px-4 pb-1 pt-2">
+                <div className="smallcaps text-[11px] text-muted-foreground">{g.label}</div>
+                {g.label === "Recent" && (
+                  <button type="button" onClick={() => library.clearRecent()} className="text-[11px] font-medium text-primary hover:underline">Clear</button>
+                )}
+              </div>
               {g.items.map((p) => {
                 const idx = flat.indexOf(p);
                 return (
