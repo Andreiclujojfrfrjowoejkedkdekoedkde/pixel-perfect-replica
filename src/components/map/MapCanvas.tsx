@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Feature, FeatureCollection } from "geojson";
 import { useNavigate } from "@tanstack/react-router";
-import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
+import type { GeoJSONSource, IControl, Map as MLMap } from "maplibre-gl";
 import { useMapState } from "./MapContext";
 import { useSettings, env } from "@/lib/settings";
 import { buildStyle, routeColor, altRouteColor, routeRimColor, routeArrowColor, orderMapOverlays } from "@/lib/mapStyle";
@@ -22,6 +22,7 @@ export function MapCanvas() {
   pickRef.current = st.pickPoint;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const scaleRef = useRef<IControl | null>(null);
   const sourceData = useRef(new WeakMap<GeoJSONSource, FeatureCollection>());
   const routeData = useMemo<FeatureCollection>(() => {
     const features: Feature[] = st.routes.map((r, i) => ({
@@ -56,7 +57,6 @@ export function MapCanvas() {
         attributionControl: { compact: true },
         canvasContextAttributes: { antialias: true },
       });
-      map.addControl(new ml.ScaleControl({ maxWidth: 110, unit: settings.units === "imperial" ? "imperial" : "metric" }), "bottom-left");
       // An exception inside a MapLibre event handler kills its render loop and
       // freezes the map (no dragging). localStorage can throw when full or
       // blocked, so keep every handler body in try/catch.
@@ -103,6 +103,26 @@ export function MapCanvas() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Optional scale bar, recreated when its unit changes.
+  useEffect(() => {
+    const map = st.map;
+    if (!map) return;
+    let cancelled = false;
+    (async () => {
+      const ml = await import("maplibre-gl");
+      if (cancelled || !settings.showScaleBar) return;
+      const control = new ml.ScaleControl({ maxWidth: 110, unit: settings.units === "imperial" ? "imperial" : "metric" });
+      scaleRef.current = control;
+      map.addControl(control, "bottom-left");
+    })();
+    return () => {
+      cancelled = true;
+      if (!scaleRef.current) return;
+      try { map.removeControl(scaleRef.current); } catch { /* map already removed */ }
+      scaleRef.current = null;
+    };
+  }, [st.map, settings.showScaleBar, settings.units]);
 
   // Restyle when mode/theme/options change.
   useEffect(() => {

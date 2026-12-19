@@ -12,6 +12,7 @@ export type Settings = {
   buildings3d: boolean;
   labelScale: number;
   earthLabels: boolean;
+  showScaleBar: boolean;
   voice: boolean;
   volume: number;
   travelMode: TravelMode;
@@ -42,6 +43,7 @@ export const defaultSettings: Settings = {
   buildings3d: true,
   labelScale: 1,
   earthLabels: true,
+  showScaleBar: true,
   voice: true,
   volume: 0.9,
   travelMode: "drive",

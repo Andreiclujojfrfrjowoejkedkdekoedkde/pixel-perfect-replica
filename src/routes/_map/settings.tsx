@@ -78,6 +78,7 @@ function SettingsPage() {
           <Slider min={0.8} max={1.4} step={0.1} value={[s.labelScale]} onValueChange={value => { if (value[0] !== undefined) update({ labelScale: value[0] }); }} className="w-32" aria-label="Label size" />
         </Row>
         <Row label="Labels on satellite">{toggle("earthLabels")}</Row>
+        <Row label="Scale bar">{toggle("showScaleBar")}</Row>
       </Section>
       <Section title="Navigation">
         <Row label="Voice guidance">{toggle("voice")}</Row>
