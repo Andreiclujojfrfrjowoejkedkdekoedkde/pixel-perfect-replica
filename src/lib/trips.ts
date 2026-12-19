@@ -15,3 +15,16 @@ export function mergeTrips(incoming: TripSummary[]) {
   if (JSON.stringify(existing) !== JSON.stringify(next)) window.dispatchEvent(new Event("meridian-trips"));
 }
 export function clearTrips() { storage.set("trips", []); window.dispatchEvent(new Event("meridian-trips")); }
+
+function csvCell(value: string | number) {
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export function tripsToCsv(trips: TripSummary[]): string {
+  const rows: (string | number)[][] = [
+    ["Started", "Ended", "Distance (m)", "Duration (s)", "Status"],
+    ...trips.map((trip) => [trip.started_at, trip.ended_at, trip.distance_m, trip.duration_s, trip.completed ? "Arrived" : "Ended early"]),
+  ];
+  return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+}
