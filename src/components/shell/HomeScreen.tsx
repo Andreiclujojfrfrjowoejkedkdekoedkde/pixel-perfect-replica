@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Map, Navigation, Download, SlidersHorizontal, Settings, Home, BriefcaseBusiness, Pencil, ArrowRight, UserRound, Info } from "lucide-react";
+import { Map, Navigation, Download, SlidersHorizontal, Settings, Home, BriefcaseBusiness, Pencil, ArrowRight, UserRound, Info, Share2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SearchBar } from "@/components/search/SearchBar";
@@ -16,6 +16,7 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const { user, ready } = useAccount();
   const [infoOpen, setInfoOpen] = useState(false);
+  const [shared, setShared] = useState(false);
   useEffect(() => { setShortcuts(storage.get("shortcuts", {})); }, []);
   const save = (place: Place) => {
     if (!editing) return;
@@ -26,6 +27,15 @@ export function HomeScreen() {
     const p = shortcuts[key];
     if (!p) { setEditing(key); return; }
     navigate({ to: "/directions", search: { to: `${p.lat},${p.lon}`, toName: p.name } });
+  };
+  const shareApp = async () => {
+    const url = `${window.location.origin}/`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Meridian", text: "A living atlas of the world.", url });
+      else await navigator.clipboard.writeText(url);
+      setShared(true);
+      setTimeout(() => setShared(false), 1800);
+    } catch { /* share cancelled or clipboard blocked */ }
   };
   return <div className="homepage fixed inset-0 z-40 flex items-center justify-center overflow-y-auto">
     <div className="homepage-map-wash pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -50,7 +60,7 @@ export function HomeScreen() {
           </div>; })}
         </div>
       </section>
-      <footer className="homepage-attribution mt-4 flex items-center justify-center gap-2 text-center text-[10px] leading-relaxed text-muted-foreground"><span className="hidden sm:inline">Map data © OpenStreetMap contributors. Routing by Valhalla. Search by Photon.</span><Button variant="ghost" size="icon" className="glass h-8 w-8 rounded-full" aria-label="Map information" title="Map information" onClick={() => setInfoOpen(true)}><Info strokeWidth={1.5} className="h-4 w-4" /></Button></footer>
+      <footer className="homepage-attribution mt-4 flex items-center justify-center gap-2 text-center text-[10px] leading-relaxed text-muted-foreground"><span className="hidden sm:inline">Map data © OpenStreetMap contributors. Routing by Valhalla. Search by Photon.</span><Button variant="ghost" size="icon" className="glass h-8 w-8 rounded-full" aria-label={shared ? "Link copied" : "Share Meridian"} title={shared ? "Link copied" : "Share Meridian"} onClick={shareApp}>{shared ? <Check strokeWidth={1.5} className="h-4 w-4 text-primary" /> : <Share2 strokeWidth={1.5} className="h-4 w-4" />}</Button><Button variant="ghost" size="icon" className="glass h-8 w-8 rounded-full" aria-label="Map information" title="Map information" onClick={() => setInfoOpen(true)}><Info strokeWidth={1.5} className="h-4 w-4" /></Button></footer>
     </div>
     <Dialog open={infoOpen} onOpenChange={setInfoOpen}><DialogContent className="glass"><DialogTitle>Map information</DialogTitle><p className="text-sm">Made by <a href="https://www.andreihedes.com" className="text-primary underline underline-offset-4">Andrei Hedes</a> <span aria-label="with love">❤️</span></p><DialogDescription>Map data © OpenStreetMap contributors. Tiles by OpenFreeMap. Live traffic © TomTom, where available on the map. Routing by Valhalla. Search by Photon (komoot).</DialogDescription></DialogContent></Dialog>
     <Dialog open={!!editing} onOpenChange={open => { if (!open) setEditing(null); }}><DialogContent className="max-w-[calc(100vw-32px)] sm:max-w-lg"><DialogTitle>Set {editing} address</DialogTitle><DialogDescription>Search for your {editing} address.</DialogDescription><SearchBar key={editing} onChoose={save} />{editing && shortcuts[editing] && <Button variant="ghost" className="text-destructive" onClick={() => { if (!editing) return; const next = { ...shortcuts }; delete next[editing]; storage.set("shortcuts", next); setShortcuts(next); setEditing(null); }}>Remove address</Button>}</DialogContent></Dialog>
