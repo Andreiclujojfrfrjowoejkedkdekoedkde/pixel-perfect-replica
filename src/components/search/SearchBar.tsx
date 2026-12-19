@@ -21,6 +21,7 @@ export const SearchBar = forwardRef<HTMLInputElement, { home?: boolean; onChoose
   const [results, setResults] = useState<Place[]>([]);
   const [isOfflineResult, setIsOfflineResult] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [cursor, setCursor] = useState(0);
   const { map, position } = useMapState();
   const { saved, recent } = useLibrary();
@@ -29,7 +30,8 @@ export const SearchBar = forwardRef<HTMLInputElement, { home?: boolean; onChoose
   const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!q.trim() || parseCoords(q)) { setResults([]); return; }
+    if (!q.trim() || parseCoords(q)) { setResults([]); setLoading(false); return; }
+    setLoading(true);
     const ac = new AbortController();
     const t = setTimeout(() => {
       const c = map ? (map.getCenter().toArray() as [number, number]) : [0, 0] as [number, number];
@@ -38,7 +40,8 @@ export const SearchBar = forwardRef<HTMLInputElement, { home?: boolean; onChoose
         if (local && (local.length || !navigator.onLine)) { if (!ac.signal.aborted) { setResults(local); setIsOfflineResult(true); setError(null); } return; }
         const r = await photonSearch(q,c,ac.signal);
         if (!ac.signal.aborted) { setResults(r); setIsOfflineResult(false); setError(null); }
-      })().catch(e => { if (!ac.signal.aborted) { setResults([]); setError(navigator.onLine ? e.message : "No downloaded places match this search."); } });
+      })().catch(e => { if (!ac.signal.aborted) { setResults([]); setError(navigator.onLine ? e.message : "No downloaded places match this search."); } })
+        .finally(() => { if (!ac.signal.aborted) setLoading(false); });
     }, 150);
     return () => { clearTimeout(t); ac.abort(); };
   }, [q, map]);
@@ -102,8 +105,10 @@ export const SearchBar = forwardRef<HTMLInputElement, { home?: boolean; onChoose
         {q && <Button variant="ghost" size="icon" aria-label="Clear search" onClick={() => { setQ(""); setResults([]); }} className="shrink-0 text-muted-foreground hover:text-foreground"><X strokeWidth={1.5} className="h-5 w-5" /></Button>}
         {home ? <Button disabled={!flat.length} onClick={() => { const p = flat[cursor] ?? flat[0]; if (p) choose(p); }} className="shrink-0 rounded-full px-5"><Navigation strokeWidth={1.5} className="h-4 w-4" />Go</Button> : !onChoose && <div className="flex shrink-0 items-center"><Button variant="ghost" size="icon" aria-label="Home" title="Home" onClick={() => navigate({ to: "/" })} className="h-8 w-8 text-muted-foreground hover:text-foreground"><Home strokeWidth={1.5} className="h-4 w-4" /></Button><Button variant="ghost" size="icon" aria-label="Settings" title="Settings" onClick={() => navigate({ to: "/settings", search: { from: "map" } })} className="h-8 w-8 text-muted-foreground hover:text-foreground"><Cog strokeWidth={1.5} className="h-5 w-5" /></Button></div>}
       </div>
-      {open && (groups.length > 0 || error) && (
+      {open && (groups.length > 0 || error || loading || (q.trim() && !parseCoords(q))) && (
         <div id="search-results" role="listbox" className={`surface absolute left-0 right-0 z-40 max-h-[60vh] overflow-y-auto rounded-2xl border py-2 shadow-xl ${home ? "top-20" : "top-14"}`}>
+          {loading && groups.length === 0 && <p role="status" className="px-4 py-2 text-sm text-muted-foreground">Searching…</p>}
+          {!loading && !error && groups.length === 0 && q.trim() && !parseCoords(q) && <p role="status" className="px-4 py-2 text-sm text-muted-foreground">No places found for “{q.trim()}”.</p>}
           {error && <p className="px-4 py-2 text-sm text-muted-foreground">{error}</p>}
           {groups.map((g) => (
             <div key={g.label}>
