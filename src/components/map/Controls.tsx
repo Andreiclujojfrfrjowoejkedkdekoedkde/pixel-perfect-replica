@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Crosshair, Layers, Plus, Minus, Box } from "lucide-react";
+import { Crosshair, Layers, Plus, Minus, Box, Keyboard } from "lucide-react";
 import { useMapState } from "./MapContext";
 import { LayerSwitcher } from "./LayerSwitcher";
 import { useSettings } from "@/lib/settings";
@@ -16,7 +16,7 @@ function CompassRose({ bearing }: { bearing: number }) {
   );
 }
 
-export function Controls({ layersOpen, setLayersOpen }: { layersOpen: boolean; setLayersOpen: (b: boolean) => void }) {
+export function Controls({ layersOpen, setLayersOpen, onShowShortcuts }: { layersOpen: boolean; setLayersOpen: (b: boolean) => void; onShowShortcuts: () => void }) {
   const { map, position, setPosition } = useMapState();
   const { settings } = useSettings();
   const [bearing, setBearing] = useState(0);
@@ -50,6 +50,7 @@ export function Controls({ layersOpen, setLayersOpen }: { layersOpen: boolean; s
         <button className={btn} aria-label="Show my location" onClick={locate}><Crosshair strokeWidth={1.5} className={locating ? "animate-pulse text-primary" : ""} /></button>
         <button className={btn} aria-label="Reset north and tilt" onClick={() => map?.easeTo({ bearing: 0, pitch: 0 })}><CompassRose bearing={bearing} /></button>
         <button className={btn} aria-label={pitch > 10 ? "Flatten map" : "Tilt map"} onClick={() => map?.easeTo({ pitch: pitch > 10 ? 0 : 60 })}><Box strokeWidth={1.5} /></button>
+        <button className={btn} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" aria-haspopup="dialog" onClick={onShowShortcuts}><Keyboard strokeWidth={1.5} /></button>
       </div>
       <div className="glass pointer-events-auto hidden flex-col rounded-2xl p-1 md:flex">
         <button className={btn} aria-label="Zoom in" onClick={() => map?.zoomIn()}><Plus strokeWidth={1.5} /></button>

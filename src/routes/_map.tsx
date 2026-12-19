@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { RoadReports } from "@/components/map/RoadReports";
 import { TrafficLayer } from "@/components/map/TrafficLayer";
 import { ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_map")({
   component: MapLayout,
@@ -31,6 +32,34 @@ function useBreakpoint() {
     return () => removeEventListener("resize", f);
   }, []);
   return bp;
+}
+
+const SHORTCUTS: { keys: string[]; action: string }[] = [
+  { keys: ["/"], action: "Focus search" },
+  { keys: ["L"], action: "Show or hide map layers" },
+  { keys: ["+"], action: "Zoom in" },
+  { keys: ["−"], action: "Zoom out" },
+  { keys: ["Esc"], action: "Close a panel or return home" },
+  { keys: ["?"], action: "Show this shortcut list" },
+];
+
+function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="glass max-w-md">
+        <DialogTitle>Keyboard shortcuts</DialogTitle>
+        <DialogDescription>Move around Meridian without leaving the keyboard.</DialogDescription>
+        <dl className="mt-4 divide-y text-sm">
+          {SHORTCUTS.map((shortcut) => (
+            <div key={shortcut.action} className="flex items-center justify-between gap-4 py-2.5">
+              <dt>{shortcut.action}</dt>
+              <dd className="flex shrink-0 gap-1">{shortcut.keys.map((key) => <kbd key={key} className="rounded border bg-secondary px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{key}</kbd>)}</dd>
+            </div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 function MapLayout() {
@@ -49,6 +78,7 @@ function Shell() {
   const { map, navigating, picking, cancelPick } = useMapState();
   const searchRef = useRef<HTMLInputElement>(null);
   const [layersOpen, setLayersOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const isHome = !!matchRoute({ to: "/" });
   const isMap = !!matchRoute({ to: "/map" });
@@ -67,17 +97,18 @@ function Shell() {
       else if (e.key.toLowerCase() === "l") setLayersOpen((o) => !o);
       else if (e.key === "+" || e.key === "=") map?.zoomIn();
       else if (e.key === "-") map?.zoomOut();
-      else if (e.key === "Escape") { if (layersOpen) setLayersOpen(false); else if (isSettings && !navigating) navigate({ to: homeSettings ? "/" : "/map" }); else if (!isHome && !navigating) navigate({ to: "/" }); }
+      else if (e.key === "?") { e.preventDefault(); setShortcutsOpen(true); }
+      else if (e.key === "Escape") { if (shortcutsOpen) setShortcutsOpen(false); else if (layersOpen) setLayersOpen(false); else if (isSettings && !navigating) navigate({ to: homeSettings ? "/" : "/map" }); else if (!isHome && !navigating) navigate({ to: "/" }); }
     };
     addEventListener("keydown", h);
     return () => removeEventListener("keydown", h);
-  }, [map, layersOpen, isHome, isSettings, homeSettings, navigating, navigate]);
+  }, [map, layersOpen, shortcutsOpen, isHome, isSettings, homeSettings, navigating, navigate]);
 
   const panelContent = bp === "xl" && isPlace ? <HomePanel /> : isMap ? <HomePanel /> : <Outlet />;
 
-  if (homeSettings) return <main className="app-shell fixed inset-0 overflow-hidden bg-background"><GlassDefs /><div className="homepage-map absolute inset-0"><MapCanvas /></div><div className="homepage-map-wash pointer-events-none absolute inset-0" /><div className="preferences-overlay absolute inset-0 z-40 flex justify-center overflow-y-auto px-3 py-6 sm:py-12"><div className="glass h-fit w-full max-w-xl rounded-xl"><Outlet /></div></div></main>;
+  if (homeSettings) return <main className="app-shell fixed inset-0 overflow-hidden bg-background"><GlassDefs /><div className="homepage-map absolute inset-0"><MapCanvas /></div><div className="homepage-map-wash pointer-events-none absolute inset-0" /><div className="preferences-overlay absolute inset-0 z-40 flex justify-center overflow-y-auto px-3 py-6 sm:py-12"><div className="glass h-fit w-full max-w-xl rounded-xl"><Outlet /></div></div><ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} /></main>;
 
-  if (isHome) return <main className="app-shell fixed inset-0 overflow-hidden bg-background"><GlassDefs /><div className="homepage-map absolute inset-0"><MapCanvas /></div><HomeScreen /></main>;
+  if (isHome) return <main className="app-shell fixed inset-0 overflow-hidden bg-background"><GlassDefs /><div className="homepage-map absolute inset-0"><MapCanvas /></div><HomeScreen /><ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} /></main>;
 
   return (
     <main className="app-shell fixed inset-0 overflow-hidden bg-background">
@@ -85,7 +116,7 @@ function Shell() {
       <div className={isSettings && !collapsed && !picking && !navigating ? "settings-map absolute inset-0" : "absolute inset-0"}><MapCanvas /></div>
       {homeSettings && <div className="homepage-map-wash pointer-events-none absolute inset-0" />}
       <NetworkBadge />
-      {!isSettings && !navigating && <Controls layersOpen={layersOpen} setLayersOpen={setLayersOpen} />}
+      {!isSettings && !navigating && <Controls layersOpen={layersOpen} setLayersOpen={setLayersOpen} onShowShortcuts={() => setShortcutsOpen(true)} />}
       <SpeedPill />
       <StreetViewer />
       <RoadReports />
@@ -144,6 +175,7 @@ function Shell() {
 
         </>
       )}
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </main>
   );
 }
