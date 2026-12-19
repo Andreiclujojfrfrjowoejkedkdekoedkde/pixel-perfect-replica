@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Navigation, Bookmark, BookmarkCheck, Share2, Phone, Globe, Clock, MapPin, X, Download, Copy, Check } from "lucide-react";
+import { Navigation, Bookmark, BookmarkCheck, Share2, Phone, Globe, Clock, MapPin, X, Download, Copy, Check, Home, BriefcaseBusiness } from "lucide-react";
 import { useMapState } from "@/components/map/MapContext";
 import { placeDetails } from "@/lib/services";
 import { useLibrary, library } from "@/lib/library";
 import { formatOpeningHours } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { storage } from "@/lib/platform";
 
 export const Route = createFileRoute("/_map/place/$id")({
   head: () => ({
@@ -29,6 +30,7 @@ function PlacePage() {
   const { saved } = useLibrary();
   const [copied, setCopied] = useState(false);
   const [coordsCopied, setCoordsCopied] = useState(false);
+  const [shortcutSet, setShortcutSet] = useState<"home" | "work" | null>(null);
   const { data: p, error, isLoading } = useQuery({ queryKey: ["place", id], queryFn: () => placeDetails(id), staleTime: 3600_000 });
 
   useEffect(() => {
@@ -55,6 +57,12 @@ function PlacePage() {
       setCoordsCopied(true);
       setTimeout(() => setCoordsCopied(false), 1800);
     } catch { /* clipboard blocked */ }
+  };
+  const saveShortcut = (key: "home" | "work") => {
+    const shortcuts = storage.get<Record<string, unknown>>("shortcuts", {});
+    storage.set("shortcuts", { ...shortcuts, [key]: p });
+    setShortcutSet(key);
+    setTimeout(() => setShortcutSet(null), 1800);
   };
 
   const action = "flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-xs hover:bg-secondary";
@@ -91,6 +99,17 @@ function PlacePage() {
         {p.website && <div className="flex gap-3"><Globe strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><dd className="min-w-0 truncate"><a className="text-primary underline-offset-2 hover:underline" href={p.website} target="_blank" rel="noreferrer">{p.website.replace(/^https?:\/\//, "")}</a></dd></div>}
         <div className="flex items-center justify-between gap-3"><div className="tnum text-xs text-muted-foreground">{coordinates}</div><Button variant="ghost" size="sm" onClick={copyCoordinates} aria-label="Copy coordinates" className="h-7 shrink-0 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground">{coordsCopied ? <Check strokeWidth={1.5} className="h-3.5 w-3.5 text-primary" /> : <Copy strokeWidth={1.5} className="h-3.5 w-3.5" />}{coordsCopied ? "Copied" : "Copy"}</Button></div>
       </dl>
+      <div className="mt-5 flex flex-wrap items-center gap-2 px-5">
+        <span className="smallcaps mr-auto text-xs text-muted-foreground">Use as shortcut</span>
+        <Button variant="outline" size="sm" onClick={() => saveShortcut("home")} className="gap-1.5">
+          {shortcutSet === "home" ? <Check strokeWidth={1.5} className="h-3.5 w-3.5 text-primary" /> : <Home strokeWidth={1.5} className="h-3.5 w-3.5" />}
+          {shortcutSet === "home" ? "Home set" : "Set as home"}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => saveShortcut("work")} className="gap-1.5">
+          {shortcutSet === "work" ? <Check strokeWidth={1.5} className="h-3.5 w-3.5 text-primary" /> : <BriefcaseBusiness strokeWidth={1.5} className="h-3.5 w-3.5" />}
+          {shortcutSet === "work" ? "Work set" : "Set as work"}
+        </Button>
+      </div>
     </article>
   );
 }
