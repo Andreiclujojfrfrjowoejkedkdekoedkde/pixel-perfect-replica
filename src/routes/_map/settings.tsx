@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
-import { useSettings, env, type Settings } from "@/lib/settings";
+import { X, RotateCcw } from "lucide-react";
+import { useSettings, env, defaultSettings, type Settings } from "@/lib/settings";
 import { library } from "@/lib/library";
 import { Button } from "@/components/ui/button";
 import { storage } from "@/lib/platform";
@@ -50,6 +50,10 @@ function SettingsPage() {
   const select = <K extends keyof Settings>(k: K, opts: [Settings[K], string][]) => (
     <Select value={String(s[k])} onValueChange={value => { const option = opts.find(([v]) => String(v) === value); if (option) update({ [k]: option[0] } as Partial<Settings>); }}><SelectTrigger aria-label={String(k)} className="glass min-w-32"><SelectValue /></SelectTrigger><SelectContent>{opts.map(([v, label]) => <SelectItem key={String(v)} value={String(v)}>{label}</SelectItem>)}</SelectContent></Select>
   );
+  const restoreDefaults = () => {
+    if (!window.confirm("Restore all preferences to their defaults? Saved places, searches and trip summaries are kept.")) return;
+    update({ ...defaultSettings });
+  };
 
   return (
     <div className="pb-10">
@@ -62,6 +66,10 @@ function SettingsPage() {
         <Row label="Theme">{select("theme", [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]])}</Row>
         <Row label="Time format">{select("timeFormat", [["24h", "24-hour"], ["12h", "12-hour"]])}</Row>
         <Row label="Left-handed controls">{toggle("leftHanded")}</Row>
+        <div className="flex min-h-12 items-center justify-between gap-4 py-2 text-sm landscape:min-h-10 landscape:py-1">
+          <span>Restore defaults</span>
+          <Button variant="outline" size="sm" onClick={restoreDefaults} className="gap-1.5"><RotateCcw strokeWidth={1.5} className="h-3.5 w-3.5" /> Restore</Button>
+        </div>
       </Section>
       <Section title="Map">
         <Row label="Default mode">{select("defaultMode", [["standard", "Standard"], ["3d", "3D"], ["earth", "Earth"], ["street", "Street view"]])}</Row>
