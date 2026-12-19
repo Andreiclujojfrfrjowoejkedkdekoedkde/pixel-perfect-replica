@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { Car, Footprints, Bike, ArrowUp, ArrowDown, ArrowUpDown, Plus, X, Crosshair, Play, MapPin } from "lucide-react";
+import { Car, Footprints, Bike, ArrowUp, ArrowDown, ArrowUpDown, Plus, X, Crosshair, Play, MapPin, Copy, Check } from "lucide-react";
 import { useMapState } from "@/components/map/MapContext";
 import { Guidance } from "@/components/nav/Guidance";
 import { useSettings, type TravelMode } from "@/lib/settings";
@@ -109,6 +109,7 @@ function Directions() {
   const [loading, setLoading] = useState(false);
   const [planType, setPlanType] = useState<"now" | "depart" | "arrive">("now");
   const [planTime, setPlanTime] = useState("");
+  const [summaryCopied, setSummaryCopied] = useState(false);
   useEffect(() => {
     if (stops[0]?.coord) return;
     let live = true;
@@ -158,6 +159,15 @@ function Directions() {
   useEffect(() => () => { setRoutes([]); setMarkers([]); setNavigating(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selected = routes[activeRoute];
+  const copySummary = async () => {
+    if (!selected) return;
+    const summary = `${stops[0]?.label || "Start"} → ${stops[stops.length - 1]?.label || "Destination"}\n${fmtDuration(selected.duration)} · ${fmtDistance(selected.distance, settings.units)}`;
+    try {
+      await navigator.clipboard.writeText(summary);
+      setSummaryCopied(true);
+      setTimeout(() => setSummaryCopied(false), 1800);
+    } catch { /* clipboard blocked */ }
+  };
   const destination = stops[stops.length - 1]?.coord;
   const navigationHost = map?.getContainer().parentElement;
   if (navigating && selected && destination && navigationHost) {
@@ -236,9 +246,15 @@ function Directions() {
           {selected.offline && <p className="mb-3 text-xs text-muted-foreground">Offline roads · estimated time · road-name guidance only; restrictions may be incomplete.</p>}
           {planType !== "now" && planTime && <p className="mb-3 text-sm text-primary">{planType === "arrive" ? `Leave at ${new Date(Date.parse(planTime)-selected.duration*1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} to arrive by ${new Date(planTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : `Estimated arrival ${new Date(Date.parse(planTime)+selected.duration*1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}<span className="mt-1 block text-xs text-muted-foreground">Estimated · traffic and charging delays not guaranteed.</span></p>}
           {mode === "drive" && settings.vehicleType === "ev" && <ChargerStops route={selected} add={p => { if (stops.length >= 6) { setError("Maximum 6 stops. Remove a stop before adding a charger."); return; } setStops(s => [...s.slice(0,-1), { label:p.name, coord:[p.lon,p.lat] }, s[s.length-1] ?? { label:"",coord:null }]); }} />}
-          <Button onClick={() => { const c = position ? [position.lon,position.lat] as [number,number] : stops[0]?.coord; if (c) map?.easeTo({ center: c, zoom: 17, pitch: 55, duration: 800 }); setNavigating(true); }} className="h-12 w-full rounded-xl">
-            <Play strokeWidth={1.5} className="h-4 w-4" /> Start trip
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => { const c = position ? [position.lon,position.lat] as [number,number] : stops[0]?.coord; if (c) map?.easeTo({ center: c, zoom: 17, pitch: 55, duration: 800 }); setNavigating(true); }} className="h-12 flex-1 rounded-xl">
+              <Play strokeWidth={1.5} className="h-4 w-4" /> Start trip
+            </Button>
+            <Button variant="outline" onClick={copySummary} aria-label="Copy route summary" title="Copy route summary" className="h-12 shrink-0 gap-1.5 rounded-xl px-3">
+              {summaryCopied ? <Check strokeWidth={1.5} className="h-4 w-4 text-primary" /> : <Copy strokeWidth={1.5} className="h-4 w-4" />}
+              {summaryCopied ? "Copied" : "Copy"}
+            </Button>
+          </div>
           <ol className="mt-5 space-y-3 text-sm">
             {selected.maneuvers.map((m, i) => (
               <li key={i} className="flex gap-3">
